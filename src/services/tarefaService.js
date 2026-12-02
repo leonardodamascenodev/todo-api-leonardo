@@ -2,12 +2,17 @@
 
 const { db } = require("../config/db");
 
-// Os unicos valores aceitos (use na validacao):
 const PRIORIDADES = ["baixa", "media", "alta"];
 const STATUS = ["a_fazer", "fazendo", "feita"];
 
+const SQL_BASE = `
+    SELECT tarefas.*, categorias.nome AS categoria
+    FROM tarefas
+    LEFT JOIN categorias ON tarefas.categoria_id = categorias.id
+`;
+
 async function listarTarefas(filtros) {
-    const [linhas] = await db.query("SELECT tarefas.*, categorias.nome AS categoria FROM tarefas LEFT JOIN categorias ON tarefas.categoria_id = tarefas.id",);
+    const [linhas] = await db.query(SQL_BASE);
     let resultado = linhas;
 
     if (filtros.status) {
@@ -23,25 +28,43 @@ async function listarTarefas(filtros) {
 }
 
 async function buscarTarefaPorId(id) {
-    const [linhas] = await db.query("SELECT tarefas.*, categorias.nome AS categoria FROM tarefas LEFT JOIN categorias ON tarefas.categoria_id = categorias.id WHERE tarefas.id = ?",
-        [
-            id,
-        ]);
+    const [linhas] = await db.query(`${SQL_BASE} WHERE tarefas.id = ?`, [id]);
     return linhas[0];
 }
 
+async function categoriaExiste(categoriaId) {
+    const [linhas] = await db.query("SELECT id FROM categorias WHERE id = ?", [
+        categoriaId,
+    ]);
+    return linhas.length > 0;
+}
+
 async function criarTarefa(dados) {
+    const categoriaId = dados.categoria_id ?? null;
+
+    if (categoriaId !== null) {
+        const existe = await categoriaExiste(categoriaId);
+        if (!existe) return { erroValidacao: "Categoria nao encontrada" };
+    }
+
     const [resultado] = await db.query(
         "INSERT INTO tarefas (titulo, prioridade, status, categoria_id) VALUES (?, ?, ?, ?)",
-        [dados.titulo, dados.prioridade, dados.status, dados.categoria_id],
+        [dados.titulo, dados.prioridade, dados.status, categoriaId],
     );
     return await buscarTarefaPorId(resultado.insertId);
 }
 
 async function atualizarTarefa(id, dados) {
+    const categoriaId = dados.categoria_id ?? null;
+
+    if (categoriaId !== null) {
+        const existe = await categoriaExiste(categoriaId);
+        if (!existe) return { erroValidacao: "Categoria nao encontrada" };
+    }
+
     const [resultado] = await db.query(
         "UPDATE tarefas SET titulo = ?, prioridade = ?, status = ?, categoria_id = ? WHERE id = ?",
-        [dados.titulo, dados.prioridade, dados.status, dados.categoria_id, id],
+        [dados.titulo, dados.prioridade, dados.status, categoriaId, id],
     );
     if (resultado.affectedRows === 0) return null;
     return await buscarTarefaPorId(id);
@@ -79,4 +102,12 @@ function validarTarefa(dados, completo) {
     return null;
 }
 
-module.exports = { listarTarefas, buscarTarefaPorId, criarTarefa, atualizarTarefa, atualizarParcialTarefa, deletarTarefa, validarTarefa };
+module.exports = {
+    listarTarefas,
+    buscarTarefaPorId,
+    criarTarefa,
+    atualizarTarefa,
+    atualizarParcialTarefa,
+    deletarTarefa,
+    validarTarefa,
+};

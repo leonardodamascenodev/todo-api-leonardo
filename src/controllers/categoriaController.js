@@ -2,30 +2,36 @@
 
 const categoriaService = require("../services/categoriaService");
 
-async function listar(req, res) {
-    const categorias = await categoriaService.listarcategorias(req.query);
-    res.status(200).json(categorias);
+async function listar(req, res, next) {
+    try {
+        const categorias = await categoriaService.listarCategorias();
+        return res.status(200).json(categorias);
+    } catch (erro) {
+        return next(erro);
+    }
 }
 
-async function buscarPorId(req, res) {
-    const categoria = await categoriaService.buscarcategoriaPorId(req.params.id);
-    if (!categoria) {
-        res.status(404).json({ erro: "categoria nao encontrada" });
-        return;
+async function buscarPorId(req, res, next) {
+    try {
+        const categoria = await categoriaService.buscarCategoriaPorId(req.params.id);
+        if (!categoria) {
+            return res.status(404).json({ erro: "Categoria nao encontrada" });
+        }
+        return res.status(200).json(categoria);
+    } catch (erro) {
+        return next(erro);
     }
-    res.status(200).json(categoria);
 }
 
 async function criar(req, res, next) {
     try {
-        const erro = categoriaService.validarcategoria(req.body, true);
+        const erro = categoriaService.validarCategoria(req.body);
         if (erro) {
-            res.status(400).json({ erro: erro });
-            return;
+            return res.status(400).json({ erro: erro });
         }
 
-        const novacategoria = await categoriaService.criarcategoria(req.body);
-        return res.status(201).json(novacategoria);
+        const novaCategoria = await categoriaService.criarCategoria(req.body);
+        return res.status(201).json(novaCategoria);
     } catch (erro) {
         return next(erro);
     }
@@ -33,21 +39,17 @@ async function criar(req, res, next) {
 
 async function atualizar(req, res, next) {
     try {
-        const erro = categoriaService.validarcategoria(req.body, true);
+        const erro = categoriaService.validarCategoria(req.body);
         if (erro) {
-            res.status(400).json({ erro: erro });
-            return;
+            return res.status(400).json({ erro: erro });
         }
 
-        const categoria = await categoriaService.atualizarcategoria(
+        const categoria = await categoriaService.atualizarCategoria(
             req.params.id,
-            req.body
+            req.body,
         );
-
         if (!categoria) {
-            return res.status(404).json({
-                mensagem: "categoria não encontrada."
-            });
+            return res.status(404).json({ erro: "Categoria nao encontrada" });
         }
 
         return res.status(200).json(categoria);
@@ -56,38 +58,18 @@ async function atualizar(req, res, next) {
     }
 }
 
-async function atualizarParcial(req, res, next) {
-    try {
-        const erro = categoriaService.validarcategoria(req.body, false);
-        if (erro) {
-            res.status(400).json({ erro: erro });
-            return;
-        }
-
-        const categoria = await categoriaService.atualizarParcialcategoria(
-            req.params.id,
-            req.body
-        );
-
-        if (!categoria) {
-            return res.status(404).json({
-                mensagem: "categoria não encontrada."
-            });
-        }
-
-        return res.status(200).json(categoria);
-    } catch (erro) {
-        return next(erro);
-    }
-}
 
 async function deletar(req, res, next) {
     try {
-        const deletado = await categoriaService.deletarcategoria(req.params.id);
+        const resultado = await categoriaService.deletarCategoria(req.params.id);
 
-        if (!deletado) {
-            return res.status(404).json({
-                mensagem: "categoria não encontrada."
+        if (resultado === "nao_encontrada") {
+            return res.status(404).json({ erro: "Categoria nao encontrada" });
+        }
+
+        if (resultado === "em_uso") {
+            return res.status(409).json({
+                erro: "Nao e possivel excluir categoria que possui tarefas vinculadas"
             });
         }
 
@@ -97,6 +79,4 @@ async function deletar(req, res, next) {
     }
 }
 
-
-
-module.exports = { listar, buscarPorId, criar, deletar };
+module.exports = { listar, buscarPorId, criar, deletar, atualizar };
