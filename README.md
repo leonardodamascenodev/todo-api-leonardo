@@ -65,6 +65,7 @@ _(Sprint 2: uma linha para cada rota da API)_
 
 ## Reflexão final
 
-- **O que aprendi:** _(preencher)_
-- **O que foi mais difícil:** _(preencher)_
-- **O que eu faria diferente:** _(preencher)_
+- **O que aprendi:** Aprendi a estruturar e desenvolver uma API RESTful completa utilizando Node.js, Express e MySQL seguindo o padrão MVC. Na prática, consolidei o uso dos principais métodos HTTP (GET, POST, PUT, PATCH e DELETE), o retorno semântico dos códigos de status (200, 201 e 204), a modelagem e o relacionamento entre tabelas no banco de dados (Tarefas e Categorias) e a organização ágil de entregas por meio de Sprints no GitHub Projects.
+- **O que foi mais difícil:** O maior desafio foi garantir o correto relacionamento entre as tabelas de tarefas e categorias no MySQL, tratando os casos de chave estrangeira e validando os dados enviados nas requisições para que todos os testes automatizados (npm run conferir) e os requisitos bônus passassem sem erros.
+- **O que eu faria diferente:** • Eu planejaria a modelagem do banco de dados e os tratamentos de erro (middlewares de validação e respostas padronizadas para status 400 e 404) desde o início da Sprint 1, o que evitaria refatorações na transição para a Sprint 2 e deixaria a manutenção das rotas ainda mais rápida.
+
